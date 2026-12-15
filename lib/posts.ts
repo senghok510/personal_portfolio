@@ -10,6 +10,15 @@ export type Post = {
 
 export const posts: Post[] = [
   {
+    slug: "rssm-kalman-filter",
+    title: "The Kalman Filter and the RSSM: Predict, Then Correct",
+    date: "2026-12-15",
+    readingTime: "36 min read",
+    summary:
+      "A belief is a mean and a spread, and every filter worth the name does the same two things to it: predict, which moves it and widens it, then correct, which pulls it toward the sensor and narrows it. This is that loop twice over \u2014 first the Kalman filter, slowly, with every variable named in plain words and a train tracked through a radar that cannot see its speed; then a recurrent state-space model, the learned world model behind PlaNet and Dreamer, doing the same thing on a pendulum through a bad sensor. Six interactive figures, a 9,570-parameter model running its own inference in your browser, and the uncomfortable measurement: told the physics, the sixty-year-old filter is still twice as accurate.",
+    tags: ["State-space models", "World models", "Deep learning"],
+  },
+  {
     slug: "dead-ends-secure-exploration",
     title: "Dead-Ends and Secure Exploration: Capping What Exploration May Try",
     date: "2026-12-10",
