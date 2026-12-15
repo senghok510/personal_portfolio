@@ -2,19 +2,21 @@
 
 import { useId, useMemo, useState } from "react";
 import { Figure, Panel } from "@/components/figures/figure-kit";
-import { bellPath } from "./bell";
+import { bellArea, bellPath } from "./bell";
+import { Mi } from "./math-face";
 import { scalarExample, scalarStep } from "@/lib/kalman-lab/kalman";
 
 const W = 680;
-const Hh = 178;
+const Hh = 208;
 const PAD_L = 30;
 const PAD_R = 18;
-const BASE = 150;
+const BASE = 178;
 const X0 = 12;
 const X1 = 46;
-const HEIGHT = 500;
+const HEIGHT = 580;
 
 const toX = (v: number) => PAD_L + ((v - X0) / (X1 - X0)) * (W - PAD_L - PAD_R);
+const bell = { x0: X0, x1: X1, toX, baseline: BASE, heightScale: HEIGHT };
 
 const PRED = "#2563eb";
 const MEAS = "#78716c";
@@ -70,7 +72,7 @@ export function KalmanGain() {
       note="drag the two noises"
       caption={
         <>
-          The gain <span className="font-mono">K = P⁻/(P⁻ + R)</span> is not a hyperparameter.
+          The gain <Mi>K</Mi> = <Mi>P</Mi><sup className="text-[0.7em]">−</sup>/(<Mi>P</Mi><sup className="text-[0.7em]">−</sup> + <Mi>R</Mi>) is not a hyperparameter.
           It falls out of the two spreads: make the sensor noisier and the belief stays with the
           prediction; make the model shakier and the belief lunges at the reading. Nothing else
           in the filter needs tuning once you have said how wrong each one usually is — which is
@@ -91,15 +93,18 @@ export function KalmanGain() {
               </g>
             ))}
 
-            <path d={bellPath(s.prior.mu, s.prior.sigma, {
-              x0: X0, x1: X1, toX, baseline: BASE, heightScale: HEIGHT, close: true })}
-                  fill="rgba(37,99,235,0.10)" stroke={PRED} strokeWidth={2} />
-            <path d={bellPath(s.measurement.mu, s.measurement.sigma, {
-              x0: X0, x1: X1, toX, baseline: BASE, heightScale: HEIGHT, close: true })}
-                  fill="rgba(120,113,108,0.08)" stroke={MEAS} strokeWidth={2} strokeDasharray="6 3" />
-            <path d={bellPath(s.posterior.mu, s.posterior.sigma, {
-              x0: X0, x1: X1, toX, baseline: BASE, heightScale: HEIGHT, close: true })}
-                  fill="rgba(217,119,6,0.16)" stroke={POST} strokeWidth={2.4} />
+            {/* filled and stroked separately — a closed path strokes its own
+                bottom edge, which paints a false line along the axis */}
+            <path d={bellArea(s.prior.mu, s.prior.sigma, bell)} fill="rgba(37,99,235,0.10)" />
+            <path d={bellArea(s.measurement.mu, s.measurement.sigma, bell)}
+                  fill="rgba(120,113,108,0.08)" />
+            <path d={bellArea(s.posterior.mu, s.posterior.sigma, bell)} fill="rgba(217,119,6,0.16)" />
+            <path d={bellPath(s.prior.mu, s.prior.sigma, bell)} fill="none" stroke={PRED}
+                  strokeWidth={2} />
+            <path d={bellPath(s.measurement.mu, s.measurement.sigma, bell)} fill="none"
+                  stroke={MEAS} strokeWidth={2} strokeDasharray="6 3" />
+            <path d={bellPath(s.posterior.mu, s.posterior.sigma, bell)} fill="none" stroke={POST}
+                  strokeWidth={2.4} />
 
             {/* the three means, marked on the axis */}
             <line x1={xPrior} y1={BASE} x2={xPrior} y2={BASE - 6} stroke={PRED} strokeWidth={2} />
@@ -128,11 +133,11 @@ export function KalmanGain() {
         </div>
 
         <div className="space-y-3">
-          <Slider label={<span className="normal-case">σ_R — sensor noise</span>}
+          <Slider label={<span className="normal-case">σ<sub>R</sub> — sensor noise</span>}
                   hint="How wrong a single reading usually is."
                   value={sigmaR} min={0.5} max={9} step={0.1} onChange={setSigmaR}
                   format={(v) => `${v.toFixed(1)} m`} />
-          <Slider label={<span className="normal-case">σ_Q — model error</span>}
+          <Slider label={<span className="normal-case">σ<sub>Q</sub> — model error</span>}
                   hint="How wrong one step of dead reckoning usually is."
                   value={sigmaQ} min={0.1} max={9} step={0.1} onChange={setSigmaQ}
                   format={(v) => `${v.toFixed(1)} m`} />

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Figure } from "@/components/figures/figure-kit";
+import { MATH_FACE, Mi } from "./math-face";
 
 const ACC = "#d97706";
 const MUTE = "#a8a29e";
@@ -9,24 +10,45 @@ const INK = "#1c1917";
 
 type Mode = "filter" | "imagine";
 
+/**
+ * A symbol with an optional subscript. The second `dy` is what puts the
+ * baseline back: without it every character after the subscript stays dropped,
+ * so "o_t sensor" renders with "sensor" sitting below the o.
+ */
+function Sym({ base, sub, size = 16 }: { base: string; sub?: string; size?: number }) {
+  return (
+    <tspan style={{ ...MATH_FACE, fontSize: size }}>
+      {base}
+      {sub ? (
+        <>
+          <tspan dy={size * 0.26} style={{ fontSize: size * 0.72 }}>
+            {sub}
+          </tspan>
+          <tspan dy={-size * 0.26}>{"\u200b"}</tspan>
+        </>
+      ) : null}
+    </tspan>
+  );
+}
+
 function Node({
   x, y, w = 96, h = 54, title, sub, hot, dim,
 }: {
   x: number; y: number; w?: number; h?: number;
-  title: React.ReactNode; sub?: string; hot?: boolean; dim?: boolean;
+  title: React.ReactNode; sub?: React.ReactNode; hot?: boolean; dim?: boolean;
 }) {
   return (
     <g opacity={dim ? 0.28 : 1} style={{ transition: "opacity .3s" }}>
       <rect x={x} y={y} width={w} height={h} rx={9} fill="#fff"
             stroke={hot ? ACC : "#d6d3d1"} strokeWidth={hot ? 2.4 : 1.4}
             style={{ transition: "stroke .3s, stroke-width .3s" }} />
-      <text x={x + w / 2} y={y + (sub ? h / 2 - 2 : h / 2 + 5)} textAnchor="middle" fill={INK}
+      <text x={x + w / 2} y={y + (sub ? h / 2 - 1 : h / 2 + 5)} textAnchor="middle" fill={INK}
             style={{ fontSize: 15, fontWeight: 500 }}>
         {title}
       </text>
       {sub ? (
-        <text x={x + w / 2} y={y + h - 12} textAnchor="middle" fill="#78716c"
-              style={{ fontSize: 11.5 }}>
+        <text x={x + w / 2} y={y + h - 11} textAnchor="middle" fill="#78716c"
+              style={{ fontSize: 12 }}>
           {sub}
         </text>
       ) : null}
@@ -53,11 +75,11 @@ export function RssmGraph() {
       note="click the two modes"
       caption={
         <>
-          The memory <span className="font-mono">h</span> is the deterministic spine: it is
+          The memory <Mi>h</Mi> is the deterministic spine: it is
           computed the same way whether or not a reading arrives, which is why the model can
           carry information across a long blackout at all. What changes is where the stochastic
-          state <span className="font-mono">z</span> comes from. Filtering, it comes from the
-          posterior, which has seen <span className="font-mono">o</span>. Imagining, it comes
+          state <Mi>z</Mi> comes from. Filtering, it comes from the
+          posterior, which has seen <Mi>o</Mi>. Imagining, it comes
           from the prior, which has not. Training forces those two to agree, which is the only
           reason imagining works.
         </>
@@ -81,7 +103,7 @@ export function RssmGraph() {
         ))}
       </div>
 
-      <svg viewBox="0 0 640 340" className="w-full" role="img"
+      <svg viewBox="0 0 640 358" className="w-full" role="img"
            aria-label={`Computation graph of one RSSM step, ${filtering ? "filtering with a sensor reading" : "imagining without one"}`}>
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
@@ -108,23 +130,28 @@ export function RssmGraph() {
         <Edge d="M523 60C563 60 558 120 546 128" dim={filtering} hot={!filtering} />
         <Edge d="M523 200C563 200 558 166 546 158" dim={!filtering} hot={filtering} />
 
-        <Node x={15} y={38} w={80} h={44} title={<>h<tspan fontSize="11" dy="4">t−1</tspan></>} />
-        <Node x={15} y={128} w={80} h={44} title={<>z<tspan fontSize="11" dy="4">t−1</tspan></>} />
-        <Node x={15} y={218} w={80} h={44} title={<>a<tspan fontSize="11" dy="4">t−1</tspan></>} />
+        <Node x={15} y={38} w={80} h={44} title={<Sym base="h" sub="t−1" />} />
+        <Node x={15} y={128} w={80} h={44} title={<Sym base="z" sub="t−1" />} />
+        <Node x={15} y={218} w={80} h={44} title={<Sym base="a" sub="t−1" />} />
 
-        <Node x={248} y={34} title={<>h<tspan fontSize="11" dy="4">t</tspan></>} sub="GRU memory" hot />
-        <Node x={426} y={34} w={98} title="prior" sub="p(z | h)" hot={!filtering} />
-        <Node x={426} y={174} w={98} title="posterior" sub="q(z | h, o)"
+        <Node x={248} y={34} title={<Sym base="h" sub="t" />} sub="GRU memory" hot />
+        <Node x={426} y={34} w={98} title="prior"
+              sub={<><Sym base="p" size={13} />(<Sym base="z" sub="t" size={13} /> | <Sym base="h" sub="t" size={13} />)</>}
+              hot={!filtering} />
+        <Node x={426} y={174} w={98} title="posterior"
+              sub={<><Sym base="q" size={13} />(<Sym base="z" sub="t" size={13} /> | <Sym base="h" sub="t" size={13} />, <Sym base="o" sub="t" size={13} />)</>}
               hot={filtering} dim={!filtering} />
-        <Node x={248} y={278} w={96} h={44} title={<>o<tspan fontSize="11" dy="4">t</tspan> sensor</>}
+        <Node x={248} y={272} w={96} h={54} title={<Sym base="o" sub="t" />} sub="the sensor"
               dim={!filtering} />
-        <Node x={528} y={118} w={82} h={50} title={<>z<tspan fontSize="11" dy="4">t</tspan></>} hot />
+        <Node x={528} y={118} w={82} h={50} title={<Sym base="z" sub="t" />} hot />
 
-        <text x={320} y={330} textAnchor="middle" fill={filtering ? "#78716c" : ACC}
-              style={{ fontSize: 12, fontWeight: 500 }}>
+        <text x={320} y={348} textAnchor="middle" fill={filtering ? "#78716c" : ACC}
+              style={{ fontSize: 12.5, fontWeight: 500 }}>
+          {filtering ? null : "no reading: "}
+          <Sym base="z" size={13} />
           {filtering
-            ? "z is drawn from the posterior — the sensor gets a vote"
-            : "no reading: z is drawn from the prior, and the error compounds"}
+            ? " is drawn from the posterior — the sensor gets a vote"
+            : " is drawn from the prior, and the error compounds"}
         </text>
       </svg>
     </Figure>

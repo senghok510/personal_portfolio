@@ -3,10 +3,11 @@
 import { useId, useMemo, useState } from "react";
 import { Counter, Figure } from "@/components/figures/figure-kit";
 import { runTrack, trackConfig, trackRmse } from "@/lib/kalman-lab/kalman";
+import { Mi } from "./math-face";
 
 const W = 680;
-const POS_H = 190;
-const VEL_H = 130;
+const POS_H = 250;
+const VEL_H = 180;
 const PAD_L = 42;
 const PAD_R = 14;
 const PAD_T = 10;
@@ -112,13 +113,13 @@ export function KalmanTrack() {
               </clipPath>
             </defs>
             <rect x={tx(blindStart)} y={0} width={tx(blindEnd) - tx(blindStart)} height={POS_H - 20}
-                  fill="#fef3c7" opacity={0.5} />
+                  fill="#fef3c7" opacity={0.35} />
             <text x={(tx(blindStart) + tx(blindEnd)) / 2} y={14} textAnchor="middle"
                   className="fill-amber-700" style={{ fontSize: 10.5, fontWeight: 600 }}>
               sensor dark
             </text>
             <path d={band((p) => p.pos - 2 * p.posSd, (p) => p.pos + 2 * p.posSd, py)}
-                  fill={PRED} opacity={0.16} clipPath="url(#clip-pos)" />
+                  fill={PRED} opacity={0.2} clipPath="url(#clip-pos)" />
             <path d={line((p) => p.pos, py)} fill="none" stroke={PRED} strokeWidth={2} />
             <path d={line((p) => p.truePos, py)} fill="none" stroke={TRUE} strokeWidth={1.8} />
             {points.map((p, i) =>
@@ -144,9 +145,9 @@ export function KalmanTrack() {
               </clipPath>
             </defs>
             <rect x={tx(blindStart)} y={0} width={tx(blindEnd) - tx(blindStart)} height={VEL_H - 20}
-                  fill="#fef3c7" opacity={0.5} />
+                  fill="#fef3c7" opacity={0.35} />
             <path d={band((p) => p.vel - 2 * p.velSd, (p) => p.vel + 2 * p.velSd, vy)}
-                  fill={PRED} opacity={0.16} clipPath="url(#clip-vel)" />
+                  fill={PRED} opacity={0.2} clipPath="url(#clip-vel)" />
             <path d={line((p) => p.vel, vy)} fill="none" stroke={PRED} strokeWidth={2} />
             <path d={line((p) => p.trueVel, vy)} fill="none" stroke={TRUE} strokeWidth={1.8} />
             <text x={2} y={vy(velHi) + 4} className="fill-stone-400" style={{ fontSize: 10 }}>
@@ -163,10 +164,10 @@ export function KalmanTrack() {
         </div>
 
         <div className="space-y-3">
-          <Slider label={<span className="normal-case">Sensor noise σ_R</span>} hint="Spread of a single radar reading."
+          <Slider label={<span className="normal-case">Sensor noise σ<sub>R</sub></span>} hint="Spread of a single radar reading."
                   value={sigmaR} min={1} max={18} step={0.5} onChange={setSigmaR}
                   format={(v) => `${v.toFixed(1)} m`} />
-          <Slider label={<span className="normal-case">Process noise q</span>} hint="How much unmodelled acceleration the filter allows for."
+          <Slider label={<span className="normal-case">Process noise <Mi>q</Mi></span>} hint="How much unmodelled acceleration the filter allows for."
                   value={q} min={0.2} max={10} step={0.2} onChange={setQ}
                   format={(v) => v.toFixed(1)} />
           <Slider label={<span className="normal-case">Blackout</span>} hint="Steps with no reading at all."
@@ -176,14 +177,16 @@ export function KalmanTrack() {
             <Counter label="filter RMSE" value={`${rmse.filter.toFixed(1)} m`} tone="accent" />
             <Counter label="raw sensor" value={`${rmse.sensor.toFixed(1)} m`} />
           </div>
-          <p className="text-[11px] leading-snug text-stone-500">
-            Turn the process noise down far enough and the filter stops believing the readings,
-            then lags behind every change of speed. Turn it up and the estimate becomes almost as
-            jittery as the radar. Somewhere in between it beats the raw sensor by roughly a
-            third.
-          </p>
         </div>
       </div>
+
+      {/* Full width, under both columns: in the control column it left the
+          charts stranded in the top third of the figure. */}
+      <p className="mt-3 border-t border-stone-100 pt-3 text-[12px] leading-relaxed text-stone-500">
+        Turn the process noise down far enough and the filter stops believing the readings, then
+        lags behind every change of speed. Turn it up and the estimate becomes almost as jittery
+        as the radar. Somewhere in between it beats the raw sensor by roughly a third.
+      </p>
     </Figure>
   );
 }
