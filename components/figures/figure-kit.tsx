@@ -290,7 +290,9 @@ export function ScaleKey({ scale, unit = "" }: { scale: number; unit?: string })
 export function Counter({
   label, value, tone = "plain",
 }: {
-  label: string;
+  // ReactNode, not string, so a caller can wrap a Greek symbol in `normal-case`
+  // — `uppercase` would turn μ into Μ and σ into Σ.
+  label: React.ReactNode;
   value: React.ReactNode;
   tone?: "plain" | "accent";
 }) {
