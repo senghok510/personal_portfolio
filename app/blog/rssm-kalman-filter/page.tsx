@@ -79,20 +79,26 @@ function Note({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-/** A variable, with the sentence I wish someone had given me first. */
+/**
+ * A variable, with the sentence I wish someone had given me first. The symbol
+ * is typeset, not written in a monospace font: `a_{t-1}` on screen is a worse
+ * reminder of what the variable is than the subscript itself.
+ */
 function Term({
   symbol,
   name,
   children,
 }: {
-  symbol: React.ReactNode;
+  symbol: string;
   name: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="border-l-2 border-stone-200 pl-3">
-      <dt className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-mono text-sm font-medium text-stone-900">{symbol}</span>
+      <dt className="flex flex-wrap items-baseline gap-x-2.5">
+        <span className="text-[15px] text-stone-900">
+          <M math={symbol} />
+        </span>
         <span className="text-sm font-medium text-stone-900">{name}</span>
       </dt>
       <dd className="mt-0.5 text-sm leading-relaxed text-stone-600">{children}</dd>
@@ -206,9 +212,8 @@ const CONTENTS = [
   ["pendulum", "7 · The pendulum", "The pendulum", 4],
   ["measured", "8 · Measured against a filter that knows the physics", "Measured", 3],
   ["training", "9 · How it was trained: the ELBO and free nats", "Training", 3],
-  ["sidebyside", "10 · Side by side", "Side by side", 2],
-  ["conclusion", "11 · Conclusion", "Conclusion", 2],
-  ["references", "12 · References", "References", 1],
+  ["conclusion", "10 · Conclusion", "Conclusion", 2],
+  ["references", "11 · References", "References", 1],
 ] as const;
 
 const RAIL: RailSection[] = CONTENTS.map(([id, , short, minutes]) => ({ id, short, minutes }));
@@ -398,7 +403,7 @@ export default function RssmKalmanPost() {
           </p>
 
           <dl className="space-y-3">
-            <Term symbol="x̂" name="the state estimate">
+            <Term symbol="\hat{x}" name="the state estimate">
               Your current best guess, as a vector. For the train,{" "}
               <M math="\hat{x} = (\text{position}, \text{speed})" />. Note that speed is in the
               state even though nothing measures it — that is deliberate, and it is how the
@@ -416,7 +421,7 @@ export default function RssmKalmanPost() {
             <Term symbol="F" name="the dynamics model">
               How the state moves on its own in one step. For a train,{" "}
               <M math="\text{position} \mathrel{+}= \text{speed} \cdot \Delta t" /> and speed
-              stays put: <M math="F = \begin{psmallmatrix} 1 & \Delta t \\ 0 & 1\end{psmallmatrix}" />.
+              stays put: <M math="F = \left(\begin{smallmatrix} 1 & \Delta t \\ 0 & 1\end{smallmatrix}\right)" />.
               This is the physics you are asserting. It is going to be wrong — trains accelerate
               — and the next variable is where you confess that.
             </Term>
@@ -503,7 +508,7 @@ export default function RssmKalmanPost() {
               An admission that the sensor is not the truth. The covariance of a single reading
               around the real value — the radar&rsquo;s datasheet, essentially.
             </Term>
-            <Term symbol="y = z − Hx̂⁻" name="the innovation">
+            <Term symbol="y = z - H\hat{x}^-" name="the innovation">
               The gap between what the sensor said and what you had predicted it would say.
               This, and only this, is new information. If the reading is exactly what you
               expected, you learn nothing, and the filter correctly does nothing. A{" "}
@@ -748,7 +753,7 @@ export default function RssmKalmanPost() {
           <p>Then the two distributions that are the heart of this post:</p>
 
           <dl className="space-y-3">
-            <Term symbol="p(z_t | h_t)" name="the prior — predict, without looking">
+            <Term symbol="p(z_t \mid h_t)" name="the prior — predict, without looking">
               Given only the memory, what does the model expect the uncertain part of the state
               to be? A small network reads <M math="h_t" /> and emits a mean{" "}
               <M math="\mu_p" /> and a standard deviation <M math="\sigma_p" /> per dimension.
@@ -758,7 +763,7 @@ export default function RssmKalmanPost() {
               the network can make large in states it has found unpredictable and small in
               states it has found easy.
             </Term>
-            <Term symbol="q(z_t | h_t, o_t)" name="the posterior — correct, with the sensor">
+            <Term symbol="q(z_t \mid h_t, o_t)" name="the posterior — correct, with the sensor">
               The same question, but the network also gets to see this step&rsquo;s reading. It
               emits <M math="\mu_q, \sigma_q" />, and this is the distribution{" "}
               <M math="z_t" /> is actually drawn from while a reading is available. It is the
@@ -767,7 +772,7 @@ export default function RssmKalmanPost() {
               weights. Nobody tells it how far to move toward the sensor. It learns a function
               that lands in a good place.
             </Term>
-            <Term symbol="dec(h_t, z_t)" name="the decoder">
+            <Term symbol="\mathrm{dec}(h_t, z_t)" name="the decoder">
               Renders the latent state back into sensor space — here, a bob position; in PlaNet,
               a reconstructed image. Two reasons it exists. Training needs it: the only
               supervision available is &ldquo;did the state explain what we saw?&rdquo;. And it
@@ -1095,64 +1100,7 @@ export default function RssmKalmanPost() {
 
         {/* ------------------------------------------------------------ 10 */}
 
-        <Section id="sidebyside" title="10 · Side by side" minutes={2}>
-          <p>
-            Every row below is the same idea twice: once as an equation someone wrote, once as a
-            function somebody&rsquo;s gradients found.
-          </p>
-
-          <div className="not-prose overflow-hidden rounded-xl border border-stone-200">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-stone-200 bg-stone-50">
-                  <th className="px-3 py-2 text-[11px] font-semibold tracking-[0.1em] text-stone-500 uppercase">
-                    The idea
-                  </th>
-                  <th className="px-3 py-2 text-[11px] font-semibold tracking-[0.1em] text-stone-500 uppercase">
-                    Kalman filter
-                  </th>
-                  <th className="px-3 py-2 text-[11px] font-semibold tracking-[0.1em] text-stone-500 uppercase">
-                    RSSM
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="text-stone-700">
-                {[
-                  ["Predict", "x̂⁻ = F x̂, a matrix you wrote", "prior p(z | h), a network that learned it"],
-                  ["Correct", "x̂ = x̂⁻ + K(z − H x̂⁻)", "posterior q(z | h, o), weighting baked into weights"],
-                  ["How much to trust the sensor", "the gain K, computed from P⁻ and R", "learned, and not readable as a number"],
-                  ["Uncertainty", "the covariance P, exactly propagated", "σ of z, plus the spread across samples"],
-                  ["Surprise", "the innovation z − H x̂⁻", "KL(q ‖ p), in nats"],
-                  ["Memory", "the state is sufficient by assumption", "the deterministic h carries long-range context"],
-                  ["Observation model", "H, a matrix from state to sensor", "a decoder network, and it can emit pixels"],
-                  ["Where the model comes from", "you write F, H, Q, R by hand", "maximise the ELBO on logged sequences"],
-                  ["Optimality", "provably optimal when its assumptions hold", "no guarantee whatsoever"],
-                  ["Works when", "you can write the physics down", "you cannot"],
-                ].map(([idea, k, r]) => (
-                  <tr key={idea} className="border-b border-stone-100 last:border-0">
-                    <td className="px-3 py-2.5 font-medium text-stone-900">{idea}</td>
-                    <td className="px-3 py-2.5">{k}</td>
-                    <td className="px-3 py-2.5">{r}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <p>
-            The row I keep coming back to is the last one. These are not competing methods. They
-            are the same method under two different assumptions about how much you know before
-            you start, and the whole history between them — EKF, UKF, particle filters,{" "}
-            <Ref href="https://arxiv.org/abs/1511.05121">deep Kalman filters</Ref>,{" "}
-            <Ref href="https://arxiv.org/abs/1605.07148">backprop KF</Ref>,{" "}
-            <Ref href="https://arxiv.org/abs/1710.05741">Kalman VAEs</Ref>, RSSMs — is a slow
-            walk along the axis of handing over one more box to be learned.
-          </p>
-        </Section>
-
-        {/* ------------------------------------------------------------ 11 */}
-
-        <Section id="conclusion" title="11 · Conclusion" minutes={2}>
+        <Section id="conclusion" title="10 · Conclusion" minutes={2}>
           <p>
             If you keep four things from this post, make them these.
           </p>
@@ -1196,9 +1144,9 @@ export default function RssmKalmanPost() {
           </p>
         </Section>
 
-        {/* ------------------------------------------------------------ 12 */}
+        {/* ------------------------------------------------------------ 11 */}
 
-        <Section id="references" title="12 · References" minutes={1}>
+        <Section id="references" title="11 · References" minutes={1}>
           <h3 className="pt-1 text-base font-medium text-stone-900">The filter</h3>
           <ul className="list-disc space-y-2 pl-5 text-sm">
             <li>
