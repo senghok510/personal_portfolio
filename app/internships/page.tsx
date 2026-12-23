@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import ppsLogo from "@/images/logos/pps_logo.png";
 import technipLogo from "@/images/logos/technip_logo.png";
@@ -8,8 +8,18 @@ export const metadata: Metadata = {
   title: "Internships",
 };
 
+type Internship = {
+  company: string;
+  logo: StaticImageData;
+  role: string;
+  period: string;
+  description: string;
+  /** Optional. Omit it and the entry renders with no link to a write-up. */
+  writeup?: string;
+};
+
 // Edit this list to add or update internships.
-const internships = [
+const internships: Internship[] = [
   {
     company: "Technip Energies",
     logo: technipLogo,
@@ -26,7 +36,6 @@ const internships = [
     period: "Jun 2025 – Sep 2025",
     description:
       "Worked on data anonymization for cybersecurity: implemented and optimized the GLiNER classification model with LoRA fine-tuning on a synthetic dataset generated via Gretel.ai, and benchmarked it against BERT-BiLSTM-CRF and spaCy baselines. Extended the model into an explainable phishing detection pipeline.",
-    writeup: "/internships/phishing-detection",
   },
 ];
 
